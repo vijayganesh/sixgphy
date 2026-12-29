@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sixgphy"
-version = "0.1.1"
+version = "0.1.2"
 description = "Bit-true Python reference library for 6G baseband PHY blocks (3GPP TS 38.211/38.212 baseline)"
 readme = "README.md"
 license = { file = "LICENSE" }
