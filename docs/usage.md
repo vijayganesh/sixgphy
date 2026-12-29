@@ -193,6 +193,37 @@ Implements **TS 38.212 clause 5.5**: code block concatenation and RX per-CB LLR 
 
 ---
 
+### B07–B11 — Polar & Control Channels (`PDCCH`, `PBCH`, `PUCCH`)
+- **`PolarInterleaver(K, enable=True)`** (`PolarInterleaver.py`, **38.212 5.3.1.1**): `interleave(c)` / `deinterleave(c_prime)`.
+- **`Polar(K, E, n_max=9)`** (`Polar.py`, **38.212 5.3.1**): `encode(c)` ($O(N \log N)$ butterfly) / `decode(llr, L=8, crc=None)` (LLR min-sum SCL).
+- **`PolarRateMatching(K, E, N)`** (`PolarRateMatching.py`, **38.212 5.4.1**): 32-sub-block interleaver + repetition/puncturing/shortening `match(d)` / `recover(e_llr)`.
+- **`SmallBlockCode(K, E)`** (`SmallBlockCode.py`, **38.212 5.3.3**): `1..11` UCI bits (repetition, simplex, `(32, K)` Reed-Muller) `encode(c)` / `decode(e_llr)` (exact ML).
+- **`PBCHInterleaver()`** (`PBCHInterleaver.py`, **38.212 7.1.1**): 32-bit PBCH payload `interleave(a)` / `deinterleave(a_bar)`.
+
+---
+
+### B12–B13 — Scrambling & Modulation
+- **`Scrambling(c_init)` / `Scrambling.for_pdsch(n_rnti, n_id, q=0)`** (`Scrambling.py`, **38.211 5.2.1, 7.3.1.1**): `scramble(bits)` / `descramble(llr)`.
+- **`Modulation(Qm)`** (`Modulation.py`, **38.211 5.1**, `Qm` $\in \{1, 2, 4, 6, 8\}$): `map(bits) -> complex128` / `demap(syms, noise_var=1.0, method="maxlog"|"exact") -> float64`.
+
+---
+
+### B14–B20 — MIMO, OFDM, HARQ, UCI & VLSI/AFE
+- **`LayerMapping(n_layers, n_cw=1)`** (`LayerMapping.py`, **38.211 7.3.1.3**): `map(cws)` / `demap(layers)`.
+- **`TransformPrecoding(m_sc)`** (`TransformPrecoding.py`, **38.211 6.3.1.4**): DFT-s-OFDM `precode(x)` / `deprecode(y)`.
+- **`Precoding(W)`** (`Precoding.py`, **38.211 7.3.1.4, 6.3.1.5**): `precode(x)` / `equalize(y, H=None, noise_var=0.0, method="mmse"|"zf")`.
+- **`ReferenceSignals(n_id=0, n_scid=0)`** (`ReferenceSignals.py`, **38.211 7.4.1**): `dmrs(length, slot=0, sym=2)`.
+- **`REMapping(n_ports, n_sc, n_sym, dmrs_syms=(2,))`** (`REMapping.py`, **38.211 7.3.1.5**): `map(data, dmrs=None)` / `demap(grid)`.
+- **`HARQ(N, C=1)`** (`HARQ.py`, **38.212 5.4.2**): `combine(rx_d_llr)` / `combine_cbs(rx_d_llrs)` / `reset()`.
+- **`UCIMultiplexing(G_total, G_ack=0, G_csi1=0, Qm=2, Nl=1)`** (`UCIMultiplexing.py`, **38.212 6.2.7**): `multiplex(g_ulsch, g_ack, g_csi1)` / `demultiplex(g_llr)`.
+- **`MIMOConfig.from_layers(n_layers, n_ports=None, tpmi=0)`** (`MIMOConfig.py`): builds `.layer_mapper()`, `.precoder()`, `.re_mapper(...)`.
+- **`OFDM(n_sc, n_fft=256, cp_len=18)`** (`OFDM.py`, **38.211 5.3.1**): `modulate(grid)` / `demodulate(iq)`.
+- **`FixedPoint(bits=8, frac_bits=3)`** (`FixedPoint.py`): `quantize_int(llr)` / `dequantize(q_llr)` / `quantize(llr)`.
+- **`AnalogFrontEnd(...)`** (`AnalogFrontEnd.py`): `pass_through(tx_iq)` (PA Rapp, I/Q imbalance, CFO, phase noise, AWGN, ADC) / `compensate_cfo(rx_iq)`.
+- **`PipelineRunner()`** (`PipelineRunner.py`): `run_pdsch(...)` + `tap(name, tx, rx)` + `export_vectors(out_dir)` (`.hex`, `.csv`, `manifest.json`).
+
+---
+
 ## 4. Running Tests
 
 Every block has a dedicated test suite under `sixgphy/tests/`:
