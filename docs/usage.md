@@ -28,7 +28,7 @@ flowchart LR
     B06 --> CW["Codeword\ng (G bits)"]
 ```
 
-Run from `/Company/Wireless/6G_Baseband` (or with `PYTHONPATH=/Company/Wireless/6G_Baseband/sixgphy`):
+Run from the repository root (or with `PYTHONPATH=$SIXGPHY_PATH`):
 
 ```python
 import numpy as np
@@ -198,10 +198,10 @@ Implements **TS 38.212 clause 5.5**: code block concatenation and RX per-CB LLR 
 Every block has a dedicated test suite under `sixgphy/tests/`:
 
 ```bash
-# Run full suite (all blocks)
-PYTHONPATH=/Company/Wireless/6G_Baseband/sixgphy pytest /Company/Wireless/6G_Baseband/sixgphy/tests -v
+# Run full suite (all blocks) from sixgphy/
+PYTHONPATH=. pytest tests -v
 
 # Run a single block's tests in isolation
-PYTHONPATH=/Company/Wireless/6G_Baseband/sixgphy pytest /Company/Wireless/6G_Baseband/sixgphy/tests/test_LDPC.py -v
-PYTHONPATH=/Company/Wireless/6G_Baseband/sixgphy pytest /Company/Wireless/6G_Baseband/sixgphy/tests/test_RateMatching.py -v
+PYTHONPATH=. pytest tests/test_LDPC.py -v
+PYTHONPATH=. pytest tests/test_RateMatching.py -v
 ```

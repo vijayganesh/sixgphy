@@ -30,6 +30,7 @@ from MIMOConfig import MIMOConfig
 from OFDM import OFDM
 from FixedPoint import FixedPoint
 from AnalogFrontEnd import AnalogFrontEnd
+from PipelineRunner import StageTap, PipelineRunner
 
 __all__ = [
     "CRC",
@@ -57,4 +58,6 @@ __all__ = [
     "OFDM",
     "FixedPoint",
     "AnalogFrontEnd",
+    "StageTap",
+    "PipelineRunner",
 ]
