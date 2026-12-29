@@ -1,4 +1,5 @@
 """sixgphy -- Bit-true 6G PHY processing block reference library (5G NR TS 38.211/38.212 baseline)."""
+__version__ = "0.1.0"
 import os
 import sys
 
