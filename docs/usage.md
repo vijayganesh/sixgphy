@@ -224,6 +224,30 @@ Implements **TS 38.212 clause 5.5**: code block concatenation and RX per-CB LLR 
 
 ---
 
+## 5. `cocotb` RTL Verification Example
+
+`sixgphy` can be imported directly inside `cocotb` testbenches to drive and check AXI-Stream RTL IPs in real time (see `cocotb_examples/tb_crc24a.py` and `cocotb_examples/Makefile`):
+
+```python
+import numpy as np
+import cocotb
+from sixgphy import CRC
+
+crc_ref = CRC("24A")
+tx_bytes = np.random.default_rng(42).integers(0, 256, 16, dtype=np.uint8)
+expected_bytes = np.packbits(crc_ref.attach(np.unpackbits(tx_bytes)))
+# Drive tx_bytes into s_axis_tdata and assert m_axis_tdata == expected_bytes
+```
+
+Run with Verilator or Icarus Verilog:
+
+```bash
+cd cocotb_examples
+make SIM=verilator
+```
+
+---
+
 ## 4. Running Tests
 
 Every block has a dedicated test suite under `sixgphy/tests/`:
