@@ -31,6 +31,7 @@ from MIMOConfig import MIMOConfig
 from OFDM import OFDM
 from FixedPoint import FixedPoint
 from AnalogFrontEnd import AnalogFrontEnd
+from HexVectors import HexVectors
 from PipelineRunner import StageTap, PipelineRunner
 
 __all__ = [
@@ -59,6 +60,7 @@ __all__ = [
     "OFDM",
     "FixedPoint",
     "AnalogFrontEnd",
+    "HexVectors",
     "StageTap",
     "PipelineRunner",
 ]

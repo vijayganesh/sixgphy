@@ -220,7 +220,8 @@ Implements **TS 38.212 clause 5.5**: code block concatenation and RX per-CB LLR 
 - **`OFDM(n_sc, n_fft=256, cp_len=18)`** (`OFDM.py`, **38.211 5.3.1**): `modulate(grid)` / `demodulate(iq)`.
 - **`FixedPoint(bits=8, frac_bits=3)`** (`FixedPoint.py`): `quantize_int(llr)` / `dequantize(q_llr)` / `quantize(llr)`.
 - **`AnalogFrontEnd(...)`** (`AnalogFrontEnd.py`): `pass_through(tx_iq)` (PA Rapp, I/Q imbalance, CFO, phase noise, AWGN, ADC) / `compensate_cfo(rx_iq)`.
-- **`PipelineRunner()`** (`PipelineRunner.py`): `run_pdsch(...)` + `tap(name, tx, rx)` + `export_vectors(out_dir)` (`.hex`, `.csv`, `manifest.json`).
+- **`PipelineRunner()`** (`PipelineRunner.py`): `run_pdsch(...)` + `tap(name, tx, rx)` + `export_vectors(out_dir)` (multi-CB `.hex`, `_null.hex` filler masks, signed LLRs, packed `{I,Q}` hex, optional `.csv`, `manifest.json`).
+- **`HexVectors(word_width=8, bit_order="msb")`** (`HexVectors.py`): `pack()`, `unpack()`, `save()`, `save_signed()`, `load()`, `first_mismatch()`.
 
 ---
 
@@ -245,6 +246,15 @@ Run with Verilator or Icarus Verilog:
 cd cocotb_examples
 make SIM=verilator
 ```
+
+---
+
+## 6. Integration Checklist
+
+- **CRC API:** Use `CRC.for_tb()`, `CRC.for_code_block()`, `.attach()`, `.check()`, and `.parity()`.
+- **Filler Bits (`<NULL>`):** `Segmentation.segment()` writes filler bits as `0` (`uint8`), and `LDPC.encode()` expects `0`/`1` only. If integrating with an external block using `255` (`0xFF`) for `<NULL>`, map `np.where(cb == 255, 0, cb)` before `LDPC.encode()`.
+- **Bit Ordering:** All hard bit arrays are `np.uint8` (`0`/`1`), MSB-first (`a_0, a_1, ...`).
+- **LLR Sign Convention:** `> 0` = bit `0`, `< 0` = bit `1`, `0.0` = punctured/erased, `+inf` = known filler `0` (`q_max` in `FixedPoint`).
 
 ---
 

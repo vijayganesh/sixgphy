@@ -38,6 +38,7 @@ pip install sixgphy
 | — | `OFDM` | `OFDM.py` | TS 38.211 5.3.1 | `tests/test_OFDM.py` |
 | — | `FixedPoint` | `FixedPoint.py` | Plan Rule 2 (`int8` LLR) | `tests/test_OFDM.py` |
 | — | `AnalogFrontEnd` | `AnalogFrontEnd.py` | RF/AFE Impairments | `tests/test_AnalogFrontEnd.py` |
+| — | `HexVectors` | `HexVectors.py` | `$readmemh` Hex I/O | `tests/test_HexVectors.py` |
 | — | `PipelineRunner` | `PipelineRunner.py` | VLSI Stage Taps & Hex/CSV | `tests/test_PipelineRunner.py` |
 
 ## Run Tests

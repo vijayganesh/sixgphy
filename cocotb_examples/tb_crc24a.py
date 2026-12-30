@@ -1,63 +1,51 @@
-"""cocotb testbench template: verifies an AXI-Stream CRC24A RTL DUT against sixgphy.CRC.
-
-DUT ports expected:
-  clk, rst_n,
-  s_axis_tdata (8-bit or 1-bit), s_axis_tvalid, s_axis_tready, s_axis_tlast,
-  m_axis_tdata, m_axis_tvalid, m_axis_tready, m_axis_tlast
-"""
+"""cocotb testbench: verifies crc24a_axis RTL against sixgphy hex vectors with random valid/ready stalls."""
+import os
 import numpy as np
 import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import RisingEdge
-from sixgphy import CRC
+from sixgphy import HexVectors
 
 
 @cocotb.test()
-async def test_crc24a_against_sixgphy(dut):
-    """Drive random transport blocks into RTL DUT and compare bit-for-bit with sixgphy."""
+async def test_crc_hex_vectors_with_stalls(dut):
+    """Read B00_TB_tx.hex and B01_CRC_tx.hex, drive with random valid/ready stalls, check bit-for-bit."""
     cocotb.start_soon(Clock(dut.clk, 10, unit="ns").start())
-
-    # Reset
     dut.rst_n.value = 0
     dut.s_axis_tvalid.value = 0
     dut.s_axis_tlast.value = 0
-    dut.m_axis_tready.value = 1
+    dut.m_axis_tready.value = 0
     for _ in range(5):
         await RisingEdge(dut.clk)
     dut.rst_n.value = 1
     await RisingEdge(dut.clk)
 
-    rng = np.random.default_rng(42)
-    crc_ref = CRC("24A")
+    vec_dir = os.environ.get("VEC_DIR", ".")
+    hv = HexVectors(word_width=8, bit_order="msb")
+    in_bits = hv.load(os.path.join(vec_dir, "B00_TB_tx.hex"))
+    exp_bits = hv.load(os.path.join(vec_dir, "B01_CRC_tx.hex"))
+    in_bytes = hv.pack(in_bits)
+    exp_bytes = hv.pack(exp_bits)
 
-    for trial in range(5):
-        n_bytes = 16
-        tx_bytes = rng.integers(0, 256, n_bytes, dtype=np.uint8)
-        tx_bits = np.unpackbits(tx_bytes)
-        expected_bits = crc_ref.attach(tx_bits)
-        expected_bytes = np.packbits(expected_bits)
+    rng = np.random.default_rng(7)
+    in_idx, rx_bytes = 0, []
+    while len(rx_bytes) < len(exp_bytes):
+        dut.m_axis_tready.value = int(rng.integers(0, 3) != 0)
+        if in_idx < len(in_bytes):
+            v = int(rng.integers(0, 3) != 0)
+            dut.s_axis_tvalid.value = v
+            dut.s_axis_tdata.value = int(in_bytes[in_idx])
+            dut.s_axis_tlast.value = 1 if in_idx == len(in_bytes) - 1 else 0
+        else:
+            dut.s_axis_tvalid.value = 0
+            dut.s_axis_tlast.value = 0
 
-        # Drive AXI-Stream input (1 byte/cycle)
-        for i, byte_val in enumerate(tx_bytes):
-            dut.s_axis_tdata.value = int(byte_val)
-            dut.s_axis_tvalid.value = 1
-            dut.s_axis_tlast.value = 1 if i == n_bytes - 1 else 0
-            while True:
-                await RisingEdge(dut.clk)
-                if dut.s_axis_tready.value == 1:
-                    break
-        dut.s_axis_tvalid.value = 0
-        dut.s_axis_tlast.value = 0
+        await RisingEdge(dut.clk)
+        if dut.s_axis_tvalid.value == 1 and dut.s_axis_tready.value == 1:
+            in_idx += 1
+        if dut.m_axis_tvalid.value == 1 and dut.m_axis_tready.value == 1:
+            rx_bytes.append(int(dut.m_axis_tdata.value))
 
-        # Capture AXI-Stream output
-        rx_bytes = []
-        while True:
-            await RisingEdge(dut.clk)
-            if dut.m_axis_tvalid.value == 1 and dut.m_axis_tready.value == 1:
-                rx_bytes.append(int(dut.m_axis_tdata.value))
-                if dut.m_axis_tlast.value == 1:
-                    break
-
-        assert np.array_equal(np.array(rx_bytes, dtype=np.uint8), expected_bytes), (
-            f"Trial {trial} mismatch: RTL={rx_bytes} vs sixgphy={expected_bytes.tolist()}"
-        )
+    assert np.array_equal(np.array(rx_bytes, dtype=np.uint64), exp_bytes), (
+        f"Mismatch: got {rx_bytes[:8]} vs exp {exp_bytes[:8].tolist()}"
+    )
