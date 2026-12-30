@@ -1,0 +1,11 @@
+--- /Company/Wireless/6G_Baseband/sixgphy/cocotb_examples/crc24a_axis.v
++++ /Company/Wireless/6G_Baseband/sixgphy/cocotb_examples/crc24a_axis.v
+@@ -138,7 +138,7 @@
+                         lfsr  <= 24'h0;
+ `endif
+                     end else begin
+-                        crc_cnt <= crc_cnt + 2'd1;
++// MUTANT removed:                         crc_cnt <= crc_cnt + 2'd1;
+                     end
+                 end
+             end

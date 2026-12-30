@@ -1,0 +1,11 @@
+--- /Company/Wireless/6G_Baseband/sixgphy/rtl_chain/rate_match_axis.v
++++ /Company/Wireless/6G_Baseband/sixgphy/rtl_chain/rate_match_axis.v
+@@ -43,7 +43,7 @@
+ 
+     wire is_filler = (ptr >= F_START) && (ptr < F_END);
+     wire cur_bit   = d_mem[ptr >> 3][7 - (ptr & 16'd7)];
+-    wire [15:0] next_ptr = (ptr == N_BITS - 1) ? 16'd0 : (ptr + 16'd1);
++    wire [15:0] next_ptr = (ptr == N_BITS - 1) ? 16'd1 : (ptr + 16'd1);
+ 
+     always @(posedge clk or negedge rst_n) begin
+         if (!rst_n) begin

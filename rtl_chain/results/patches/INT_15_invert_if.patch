@@ -1,0 +1,12 @@
+--- /Company/Wireless/6G_Baseband/sixgphy/rtl_chain/bit_interleave_axis.v
++++ /Company/Wireless/6G_Baseband/sixgphy/rtl_chain/bit_interleave_axis.v
+@@ -66,7 +66,7 @@
+             end else if (out_ready) begin
+                 m_axis_tdata  <= tx_byte;
+                 m_axis_tvalid <= 1'b1;
+-                if (byte_cnt == E_BYTES - 1) begin
++                if (!(byte_cnt == E_BYTES - 1)) begin
+
+                     m_axis_tlast <= 1'b1;
+                     state        <= ST_RX;
+                     byte_cnt     <= 16'd0;

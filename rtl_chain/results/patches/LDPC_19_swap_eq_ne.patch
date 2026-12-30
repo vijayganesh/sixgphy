@@ -1,0 +1,11 @@
+--- /Company/Wireless/6G_Baseband/sixgphy/rtl_chain/ldpc_encode_axis.v
++++ /Company/Wireless/6G_Baseband/sixgphy/rtl_chain/ldpc_encode_axis.v
+@@ -46,7 +46,7 @@
+     integer    k;
+ 
+     wire out_ready = !m_axis_tvalid || m_axis_tready;
+-    assign s_axis_tready = (state == ST_RX);
++    assign s_axis_tready = (state != ST_RX);
+ 
+     // Cyclic left-shift of Zc-bit vector (bit 0 = first bit in block)
+     function [ZC-1:0] rot_shift;

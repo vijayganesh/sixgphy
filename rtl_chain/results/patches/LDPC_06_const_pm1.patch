@@ -1,0 +1,11 @@
+--- /Company/Wireless/6G_Baseband/sixgphy/rtl_chain/ldpc_encode_axis.v
++++ /Company/Wireless/6G_Baseband/sixgphy/rtl_chain/ldpc_encode_axis.v
+@@ -161,7 +161,7 @@
+                     else
+                         w_blk[2] <= lam[1] ^ (lam[0] ^ pa_w0);
+ 
+-                    if (edge_idx < N_EDGES && e_row >= 6'd4)
++                    if (edge_idx < N_EDGES && e_row >= 6'd3)
+                         state <= ST_EXT;
+                     else begin
+                         state    <= ST_TX;

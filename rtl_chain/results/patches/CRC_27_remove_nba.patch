@@ -1,0 +1,11 @@
+--- /Company/Wireless/6G_Baseband/sixgphy/cocotb_examples/crc24a_axis.v
++++ /Company/Wireless/6G_Baseband/sixgphy/cocotb_examples/crc24a_axis.v
+@@ -126,7 +126,7 @@
+                     end
+                 end else begin
+                     m_axis_tdata  <= get_crc_byte(lfsr, crc_cnt);
+-                    m_axis_tvalid <= 1'b1;
++// MUTANT removed:                     m_axis_tvalid <= 1'b1;
+                     if (crc_cnt == CRC_BYTES - 1) begin
+ `ifdef BUG_DROP_LAST
+                         m_axis_tlast <= 1'b0;

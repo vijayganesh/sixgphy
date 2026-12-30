@@ -1,0 +1,11 @@
+--- /Company/Wireless/6G_Baseband/sixgphy/rtl_chain/filler_insert_axis.v
++++ /Company/Wireless/6G_Baseband/sixgphy/rtl_chain/filler_insert_axis.v
+@@ -28,7 +28,7 @@
+     always @(posedge clk or negedge rst_n) begin
+         if (!rst_n) begin
+             state         <= ST_DATA;
+-            cnt           <= 16'd0;
++            cnt           <= 16'd1;
+             m_axis_tdata  <= 8'h00;
+             m_axis_tvalid <= 1'b0;
+             m_axis_tlast  <= 1'b0;

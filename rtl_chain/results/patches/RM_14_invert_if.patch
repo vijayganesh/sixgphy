@@ -1,0 +1,12 @@
+--- /Company/Wireless/6G_Baseband/sixgphy/rtl_chain/rate_match_axis.v
++++ /Company/Wireless/6G_Baseband/sixgphy/rtl_chain/rate_match_axis.v
+@@ -74,7 +74,7 @@
+                     end
+                 end
+             end else begin
+-                if (!is_filler) begin
++                if (!(!is_filler)) begin
+
+                     if (bit_cnt == 3'd7) begin
+                         if (out_ready) begin
+                             m_axis_tdata  <= {out_shift[7:1], cur_bit};

@@ -1,0 +1,11 @@
+--- /Company/Wireless/6G_Baseband/sixgphy/rtl_chain/scramble_axis.v
++++ /Company/Wireless/6G_Baseband/sixgphy/rtl_chain/scramble_axis.v
+@@ -98,7 +98,7 @@
+                     init_cnt <= init_cnt + 6'd1;
+                 end
+             end else if (out_ready && s_axis_tvalid) begin
+-                m_axis_tdata  <= s_axis_tdata ^ gold_byte(x1, x2);
++                m_axis_tdata  <= s_axis_tdata | gold_byte(x1, x2);
+                 m_axis_tvalid <= 1'b1;
+                 if (s_axis_tlast) begin
+                     m_axis_tlast <= 1'b1;

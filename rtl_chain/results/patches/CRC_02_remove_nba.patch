@@ -1,0 +1,11 @@
+--- /Company/Wireless/6G_Baseband/sixgphy/cocotb_examples/crc24a_axis.v
++++ /Company/Wireless/6G_Baseband/sixgphy/cocotb_examples/crc24a_axis.v
+@@ -131,7 +131,7 @@
+ `ifdef BUG_DROP_LAST
+                         m_axis_tlast <= 1'b0;
+ `else
+-                        m_axis_tlast <= 1'b1;
++// MUTANT removed:                         m_axis_tlast <= 1'b1;
+ `endif
+                         state <= ST_DATA;
+ `ifndef BUG_NO_RESET

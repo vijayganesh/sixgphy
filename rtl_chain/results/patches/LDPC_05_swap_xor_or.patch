@@ -1,0 +1,11 @@
+--- /Company/Wireless/6G_Baseband/sixgphy/rtl_chain/ldpc_encode_axis.v
++++ /Company/Wireless/6G_Baseband/sixgphy/rtl_chain/ldpc_encode_axis.v
+@@ -157,7 +157,7 @@
+                     w_blk[1] <= lam[0] ^ pa_w0;
+                     w_blk[3] <= lam[3] ^ pa_w0;
+                     if (BG == 1)
+-                        w_blk[2] <= lam[2] ^ (lam[3] ^ pa_w0);
++                        w_blk[2] <= lam[2] | (lam[3] ^ pa_w0);
+                     else
+                         w_blk[2] <= lam[1] ^ (lam[0] ^ pa_w0);
+ 

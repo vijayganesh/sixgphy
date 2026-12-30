@@ -1,0 +1,11 @@
+--- /Company/Wireless/6G_Baseband/sixgphy/rtl_chain/scramble_axis.v
++++ /Company/Wireless/6G_Baseband/sixgphy/rtl_chain/scramble_axis.v
+@@ -93,7 +93,7 @@
+                 x2 <= step_x2(x2, 32);
+                 if (init_cnt == 6'd49) begin
+                     state    <= ST_DATA;
+-                    init_cnt <= 6'd0;
++                    init_cnt <= 6'd1;
+                 end else begin
+                     init_cnt <= init_cnt + 6'd1;
+                 end

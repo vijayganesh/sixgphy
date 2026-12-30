@@ -1,0 +1,11 @@
+--- /Company/Wireless/6G_Baseband/sixgphy/rtl_chain/bit_interleave_axis.v
++++ /Company/Wireless/6G_Baseband/sixgphy/rtl_chain/bit_interleave_axis.v
+@@ -36,7 +36,7 @@
+             row_i   = bit_idx % QM;
+             col_j   = bit_idx / QM;
+             src_idx = row_i * COLS + col_j;
+-            tx_byte[7 - k] = buf_mem[src_idx >> 3][7 - (src_idx & 7)];
++            tx_byte[7 + k] = buf_mem[src_idx >> 3][7 - (src_idx & 7)];
+         end
+     end
+ 

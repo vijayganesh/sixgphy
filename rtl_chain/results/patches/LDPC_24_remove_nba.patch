@@ -1,0 +1,11 @@
+--- /Company/Wireless/6G_Baseband/sixgphy/rtl_chain/ldpc_encode_axis.v
++++ /Company/Wireless/6G_Baseband/sixgphy/rtl_chain/ldpc_encode_axis.v
+@@ -107,7 +107,7 @@
+             byte_cnt      <= 16'd0;
+             edge_idx      <= 16'd0;
+             m_axis_tdata  <= 8'h00;
+-            m_axis_tvalid <= 1'b0;
++// MUTANT removed:             m_axis_tvalid <= 1'b0;
+             m_axis_tlast  <= 1'b0;
+             for (k = 0; k < 4; k = k + 1) lam[k] <= {ZC{1'b0}};
+             for (k = 0; k < MB; k = k + 1) w_blk[k] <= {ZC{1'b0}};

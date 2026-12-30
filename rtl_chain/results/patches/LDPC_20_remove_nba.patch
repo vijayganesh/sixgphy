@@ -1,0 +1,11 @@
+--- /Company/Wireless/6G_Baseband/sixgphy/rtl_chain/ldpc_encode_axis.v
++++ /Company/Wireless/6G_Baseband/sixgphy/rtl_chain/ldpc_encode_axis.v
+@@ -164,7 +164,7 @@
+                     if (edge_idx < N_EDGES && e_row >= 6'd4)
+                         state <= ST_EXT;
+                     else begin
+-                        state    <= ST_TX;
++// MUTANT removed:                         state    <= ST_TX;
+                         byte_cnt <= 16'd0;
+                     end
+                 end

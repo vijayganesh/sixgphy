@@ -1,0 +1,11 @@
+--- /Company/Wireless/6G_Baseband/sixgphy/rtl_chain/ldpc_encode_axis.v
++++ /Company/Wireless/6G_Baseband/sixgphy/rtl_chain/ldpc_encode_axis.v
+@@ -31,7 +31,7 @@
+                      ST_CORE = 3'd1,
+                      ST_SOLV = 3'd2,
+                      ST_EXT  = 3'd3,
+-                     ST_TX   = 3'd4;
++                     ST_TX   = 3'd3;
+ 
+     reg [2:0]  state;
+     reg [23:0] rom_mem [0:N_EDGES-1];

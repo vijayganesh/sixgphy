@@ -1,0 +1,11 @@
+--- /Company/Wireless/6G_Baseband/sixgphy/rtl_chain/ldpc_encode_axis.v
++++ /Company/Wireless/6G_Baseband/sixgphy/rtl_chain/ldpc_encode_axis.v
+@@ -30,7 +30,7 @@
+     localparam [2:0] ST_RX   = 3'd0,
+                      ST_CORE = 3'd1,
+                      ST_SOLV = 3'd2,
+-                     ST_EXT  = 3'd3,
++                     ST_EXT  = 3'd2,
+                      ST_TX   = 3'd4;
+ 
+     reg [2:0]  state;

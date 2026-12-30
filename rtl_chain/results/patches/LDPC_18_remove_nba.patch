@@ -1,0 +1,11 @@
+--- /Company/Wireless/6G_Baseband/sixgphy/rtl_chain/ldpc_encode_axis.v
++++ /Company/Wireless/6G_Baseband/sixgphy/rtl_chain/ldpc_encode_axis.v
+@@ -121,7 +121,7 @@
+                 ST_RX: begin
+                     if (s_axis_tvalid && s_axis_tready) begin
+                         for (k = 0; k < 8; k = k + 1) begin
+-                            u_blk[(byte_cnt * 8 + k) / ZC][(byte_cnt * 8 + k) % ZC] <= s_axis_tdata[7 - k];
++// MUTANT removed:                             u_blk[(byte_cnt * 8 + k) / ZC][(byte_cnt * 8 + k) % ZC] <= s_axis_tdata[7 - k];
+                         end
+                         if (s_axis_tlast || byte_cnt == K_BYTES - 1) begin
+                             state    <= ST_CORE;

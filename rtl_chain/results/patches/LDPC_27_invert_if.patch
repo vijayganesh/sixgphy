@@ -1,0 +1,12 @@
+--- /Company/Wireless/6G_Baseband/sixgphy/rtl_chain/ldpc_encode_axis.v
++++ /Company/Wireless/6G_Baseband/sixgphy/rtl_chain/ldpc_encode_axis.v
+@@ -112,7 +112,7 @@
+             for (k = 0; k < 4; k = k + 1) lam[k] <= {ZC{1'b0}};
+             for (k = 0; k < MB; k = k + 1) w_blk[k] <= {ZC{1'b0}};
+         end else begin
+-            if (out_ready) begin
++            if (!(out_ready)) begin
+
+                 m_axis_tvalid <= 1'b0;
+                 m_axis_tlast  <= 1'b0;
+             end

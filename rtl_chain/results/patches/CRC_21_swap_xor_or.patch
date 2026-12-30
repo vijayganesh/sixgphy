@@ -1,0 +1,11 @@
+--- /Company/Wireless/6G_Baseband/sixgphy/cocotb_examples/crc24a_axis.v
++++ /Company/Wireless/6G_Baseband/sixgphy/cocotb_examples/crc24a_axis.v
+@@ -58,7 +58,7 @@
+                     r[15:0] = {r[14:0], 1'b0} ^ (fb ? EFF_POLY[15:0] : 16'h0);
+                 end else begin
+                     fb = r[23] ^ b;
+-                    r = {r[22:0], 1'b0} ^ (fb ? EFF_POLY : 24'h0);
++                    r = {r[22:0], 1'b0} | (fb ? EFF_POLY : 24'h0);
+                 end
+             end
+             crc_step_byte = r;

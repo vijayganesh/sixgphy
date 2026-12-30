@@ -1,0 +1,12 @@
+--- /Company/Wireless/6G_Baseband/sixgphy/rtl_chain/scramble_axis.v
++++ /Company/Wireless/6G_Baseband/sixgphy/rtl_chain/scramble_axis.v
+@@ -74,7 +74,7 @@
+     endfunction
+ 
+     always @(posedge clk or negedge rst_n) begin
+-        if (!rst_n) begin
++        if (!(!rst_n)) begin
+
+             state         <= ST_INIT;
+             x1            <= 31'h00000001;
+             x2            <= C_INIT;

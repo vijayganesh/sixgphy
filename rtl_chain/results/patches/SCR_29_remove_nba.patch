@@ -1,0 +1,11 @@
+--- /Company/Wireless/6G_Baseband/sixgphy/rtl_chain/scramble_axis.v
++++ /Company/Wireless/6G_Baseband/sixgphy/rtl_chain/scramble_axis.v
+@@ -85,7 +85,7 @@
+         end else begin
+             if (out_ready) begin
+                 m_axis_tvalid <= 1'b0;
+-                m_axis_tlast  <= 1'b0;
++// MUTANT removed:                 m_axis_tlast  <= 1'b0;
+             end
+ 
+             if (state == ST_INIT) begin

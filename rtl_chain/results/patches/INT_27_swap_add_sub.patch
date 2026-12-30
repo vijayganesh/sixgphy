@@ -1,0 +1,11 @@
+--- /Company/Wireless/6G_Baseband/sixgphy/rtl_chain/bit_interleave_axis.v
++++ /Company/Wireless/6G_Baseband/sixgphy/rtl_chain/bit_interleave_axis.v
+@@ -31,7 +31,7 @@
+     reg [7:0] tx_byte;
+     always @(*) begin
+         tx_byte = 8'h00;
+-        for (k = 0; k < 8; k = k + 1) begin
++        for (k = 0; k < 8; k = k - 1) begin
+             bit_idx = byte_cnt * 8 + k;
+             row_i   = bit_idx % QM;
+             col_j   = bit_idx / QM;

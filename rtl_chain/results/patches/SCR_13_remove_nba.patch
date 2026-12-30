@@ -1,0 +1,11 @@
+--- /Company/Wireless/6G_Baseband/sixgphy/rtl_chain/scramble_axis.v
++++ /Company/Wireless/6G_Baseband/sixgphy/rtl_chain/scramble_axis.v
+@@ -105,7 +105,7 @@
+                     state        <= ST_INIT;
+                     x1           <= 31'h00000001;
+                     x2           <= C_INIT;
+-                    init_cnt     <= 6'd0;
++// MUTANT removed:                     init_cnt     <= 6'd0;
+                 end else begin
+                     x1 <= step_x1(x1, 8);
+                     x2 <= step_x2(x2, 8);

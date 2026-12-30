@@ -1,0 +1,11 @@
+--- /Company/Wireless/6G_Baseband/sixgphy/rtl_chain/ldpc_encode_axis.v
++++ /Company/Wireless/6G_Baseband/sixgphy/rtl_chain/ldpc_encode_axis.v
+@@ -104,7 +104,7 @@
+     always @(posedge clk or negedge rst_n) begin
+         if (!rst_n) begin
+             state         <= ST_RX;
+-            byte_cnt      <= 16'd0;
++            byte_cnt      <= 16'd1;
+             edge_idx      <= 16'd0;
+             m_axis_tdata  <= 8'h00;
+             m_axis_tvalid <= 1'b0;

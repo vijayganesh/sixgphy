@@ -1,0 +1,11 @@
+--- /Company/Wireless/6G_Baseband/sixgphy/cocotb_examples/crc24a_axis.v
++++ /Company/Wireless/6G_Baseband/sixgphy/cocotb_examples/crc24a_axis.v
+@@ -18,7 +18,7 @@
+ );
+     localparam integer CRC_BYTES = (POLY_SEL == 0) ? 2 : 3;
+     localparam [23:0] POLY = (POLY_SEL == 0) ? 24'h001021 :
+-                             (POLY_SEL == 1) ? 24'h864CFB : 24'h800063;
++                             (POLY_SEL != 1) ? 24'h864CFB : 24'h800063;
+ `ifdef BUG_WRONG_POLY
+     localparam [23:0] EFF_POLY = POLY ^ 24'h000001;
+ `elsif BUG_CRC24B_POLY

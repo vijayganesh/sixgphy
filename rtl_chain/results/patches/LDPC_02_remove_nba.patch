@@ -1,0 +1,11 @@
+--- /Company/Wireless/6G_Baseband/sixgphy/rtl_chain/ldpc_encode_axis.v
++++ /Company/Wireless/6G_Baseband/sixgphy/rtl_chain/ldpc_encode_axis.v
+@@ -181,7 +181,7 @@
+ 
+                 ST_TX: begin
+                     if (out_ready) begin
+-                        m_axis_tdata  <= tx_byte;
++// MUTANT removed:                         m_axis_tdata  <= tx_byte;
+                         m_axis_tvalid <= 1'b1;
+                         if (byte_cnt == N_BYTES - 1) begin
+                             m_axis_tlast <= 1'b1;

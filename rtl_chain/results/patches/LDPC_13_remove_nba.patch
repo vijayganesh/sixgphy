@@ -1,0 +1,11 @@
+--- /Company/Wireless/6G_Baseband/sixgphy/rtl_chain/ldpc_encode_axis.v
++++ /Company/Wireless/6G_Baseband/sixgphy/rtl_chain/ldpc_encode_axis.v
+@@ -140,7 +140,7 @@
+                         if (e_col < KB)
+                             lam[e_row[1:0]] <= lam[e_row[1:0]] ^ shifted;
+                         if (edge_idx == N_EDGES - 1) begin
+-                            state <= ST_SOLV;
++// MUTANT removed:                             state <= ST_SOLV;
+                         end else begin
+                             edge_idx <= edge_idx + 16'd1;
+                         end

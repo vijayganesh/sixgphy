@@ -1,0 +1,12 @@
+--- /Company/Wireless/6G_Baseband/sixgphy/cocotb_examples/crc24a_axis.v
++++ /Company/Wireless/6G_Baseband/sixgphy/cocotb_examples/crc24a_axis.v
+@@ -94,7 +94,7 @@
+     endfunction
+ 
+     always @(posedge clk or negedge rst_n) begin
+-        if (!rst_n) begin
++        if (!(!rst_n)) begin
+
+             state         <= ST_DATA;
+             lfsr          <= 24'h0;
+             crc_cnt       <= 2'd0;

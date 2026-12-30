@@ -1,0 +1,11 @@
+--- /Company/Wireless/6G_Baseband/sixgphy/rtl_chain/scramble_axis.v
++++ /Company/Wireless/6G_Baseband/sixgphy/rtl_chain/scramble_axis.v
+@@ -33,7 +33,7 @@
+         reg nx;
+         begin
+             r = cur;
+-            for (i = 0; i < n_steps; i = i + 1) begin
++            for (i = 0; i < n_steps; i = i - 1) begin
+                 nx = r[3] ^ r[0];
+                 r = {nx, r[30:1]};
+             end

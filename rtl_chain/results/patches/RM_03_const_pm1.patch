@@ -1,0 +1,11 @@
+--- /Company/Wireless/6G_Baseband/sixgphy/rtl_chain/rate_match_axis.v
++++ /Company/Wireless/6G_Baseband/sixgphy/rtl_chain/rate_match_axis.v
+@@ -84,7 +84,7 @@
+                             if (byte_cnt == E_BYTES - 1) begin
+                                 m_axis_tlast <= 1'b1;
+                                 state        <= ST_RX;
+-                                byte_cnt     <= 16'd0;
++                                byte_cnt     <= 16'd1;
+                             end else begin
+                                 byte_cnt <= byte_cnt + 16'd1;
+                             end

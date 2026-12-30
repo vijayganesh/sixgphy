@@ -1,0 +1,11 @@
+--- /Company/Wireless/6G_Baseband/sixgphy/rtl_chain/scramble_axis.v
++++ /Company/Wireless/6G_Baseband/sixgphy/rtl_chain/scramble_axis.v
+@@ -22,7 +22,7 @@
+     reg [5:0]  init_cnt;  // 50 cycles * 32 bits = 1600-bit advance
+ 
+     wire out_ready = !m_axis_tvalid || m_axis_tready;
+-    assign s_axis_tready = (state == ST_DATA) && out_ready;
++    assign s_axis_tready = (state != ST_DATA) && out_ready;
+ 
+     // Advance LFSRs by N_STEP bits and return the first N_STEP Gold bits (MSB-first in byte)
+     function [30:0] step_x1;

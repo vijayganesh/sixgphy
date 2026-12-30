@@ -1,0 +1,11 @@
+--- /Company/Wireless/6G_Baseband/sixgphy/rtl_chain/ldpc_encode_axis.v
++++ /Company/Wireless/6G_Baseband/sixgphy/rtl_chain/ldpc_encode_axis.v
+@@ -55,7 +55,7 @@
+         integer idx;
+         reg [ZC-1:0] res;
+         begin
+-            for (idx = 0; idx < ZC; idx = idx + 1)
++            for (idx = 0; idx < ZC; idx = idx - 1)
+                 res[idx] = vec[(idx + sh) % ZC];
+             rot_shift = res;
+         end

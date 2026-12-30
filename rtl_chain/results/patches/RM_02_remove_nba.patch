@@ -1,0 +1,11 @@
+--- /Company/Wireless/6G_Baseband/sixgphy/rtl_chain/rate_match_axis.v
++++ /Company/Wireless/6G_Baseband/sixgphy/rtl_chain/rate_match_axis.v
+@@ -78,7 +78,7 @@
+                     if (bit_cnt == 3'd7) begin
+                         if (out_ready) begin
+                             m_axis_tdata  <= {out_shift[7:1], cur_bit};
+-                            m_axis_tvalid <= 1'b1;
++// MUTANT removed:                             m_axis_tvalid <= 1'b1;
+                             ptr           <= next_ptr;
+                             bit_cnt       <= 3'd0;
+                             if (byte_cnt == E_BYTES - 1) begin

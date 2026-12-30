@@ -1,0 +1,11 @@
+--- /Company/Wireless/6G_Baseband/sixgphy/rtl_chain/rate_match_axis.v
++++ /Company/Wireless/6G_Baseband/sixgphy/rtl_chain/rate_match_axis.v
+@@ -86,7 +86,7 @@
+                                 state        <= ST_RX;
+                                 byte_cnt     <= 16'd0;
+                             end else begin
+-                                byte_cnt <= byte_cnt + 16'd1;
++                                byte_cnt <= byte_cnt - 16'd1;
+                             end
+                         end
+                     end else begin

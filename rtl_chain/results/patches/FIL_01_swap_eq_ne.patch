@@ -1,0 +1,11 @@
+--- /Company/Wireless/6G_Baseband/sixgphy/rtl_chain/filler_insert_axis.v
++++ /Company/Wireless/6G_Baseband/sixgphy/rtl_chain/filler_insert_axis.v
+@@ -36,7 +36,7 @@
+             m_axis_tvalid <= 1'b0;
+             m_axis_tlast  <= 1'b0;
+ 
+-            if (state == ST_DATA) begin
++            if (state != ST_DATA) begin
+                 if (s_axis_tvalid) begin
+                     m_axis_tdata  <= s_axis_tdata;
+                     m_axis_tvalid <= 1'b1;

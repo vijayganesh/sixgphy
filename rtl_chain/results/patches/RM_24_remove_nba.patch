@@ -1,0 +1,11 @@
+--- /Company/Wireless/6G_Baseband/sixgphy/rtl_chain/rate_match_axis.v
++++ /Company/Wireless/6G_Baseband/sixgphy/rtl_chain/rate_match_axis.v
+@@ -63,7 +63,7 @@
+ 
+             if (state == ST_RX) begin
+                 if (s_axis_tvalid && s_axis_tready) begin
+-                    d_mem[byte_cnt] <= s_axis_tdata;
++// MUTANT removed:                     d_mem[byte_cnt] <= s_axis_tdata;
+                     if (s_axis_tlast || byte_cnt == N_BYTES - 1) begin
+                         state    <= ST_TX;
+                         byte_cnt <= 16'd0;

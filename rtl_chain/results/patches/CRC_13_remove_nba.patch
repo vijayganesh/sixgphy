@@ -1,0 +1,11 @@
+--- /Company/Wireless/6G_Baseband/sixgphy/cocotb_examples/crc24a_axis.v
++++ /Company/Wireless/6G_Baseband/sixgphy/cocotb_examples/crc24a_axis.v
+@@ -112,7 +112,7 @@
+ `endif
+             if (out_ready) begin
+                 m_axis_tvalid <= 1'b0;
+-                m_axis_tlast  <= 1'b0;
++// MUTANT removed:                 m_axis_tlast  <= 1'b0;
+ 
+                 if (state == ST_DATA) begin
+                     if (s_axis_tvalid) begin

@@ -1,0 +1,11 @@
+--- /Company/Wireless/6G_Baseband/sixgphy/rtl_chain/filler_insert_axis.v
++++ /Company/Wireless/6G_Baseband/sixgphy/rtl_chain/filler_insert_axis.v
+@@ -60,7 +60,7 @@
+                     state        <= ST_DATA;
+                     cnt          <= 16'd0;
+                 end else begin
+-                    cnt <= cnt + 16'd1;
++                    cnt <= cnt - 16'd1;
+                 end
+             end
+         end

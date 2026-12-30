@@ -1,0 +1,11 @@
+--- /Company/Wireless/6G_Baseband/sixgphy/cocotb_examples/crc24a_axis.v
++++ /Company/Wireless/6G_Baseband/sixgphy/cocotb_examples/crc24a_axis.v
+@@ -48,7 +48,7 @@
+ `ifdef BUG_LSB_FIRST
+                 b = din[i];
+ `else
+-                b = din[7 - i];
++                b = din[7 + i];
+ `endif
+ `ifdef BUG_OFF_BY_ONE
+                 if (i == 7) b = 1'b0;

@@ -1,0 +1,11 @@
+--- /Company/Wireless/6G_Baseband/sixgphy/cocotb_examples/crc24a_axis.v
++++ /Company/Wireless/6G_Baseband/sixgphy/cocotb_examples/crc24a_axis.v
+@@ -108,7 +108,7 @@
+ `endif
+ `ifdef BUG_STALL_CORRUPT
+             if (state == ST_DATA && s_axis_tvalid && !s_axis_tready)
+-                lfsr <= next_lfsr;
++// MUTANT removed:                 lfsr <= next_lfsr;
+ `endif
+             if (out_ready) begin
+                 m_axis_tvalid <= 1'b0;

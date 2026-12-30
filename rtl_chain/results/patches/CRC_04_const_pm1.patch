@@ -1,0 +1,11 @@
+--- /Company/Wireless/6G_Baseband/sixgphy/cocotb_examples/crc24a_axis.v
++++ /Company/Wireless/6G_Baseband/sixgphy/cocotb_examples/crc24a_axis.v
+@@ -76,7 +76,7 @@
+ `ifdef BUG_SWAP_PARITY
+                 raw = (idx == 2'd0) ? r[7:0] : r[15:8];
+ `else
+-                raw = (idx == 2'd0) ? r[15:8] : r[7:0];
++                raw = (idx == 2'd1) ? r[15:8] : r[7:0];
+ `endif
+             end else begin
+ `ifdef BUG_SWAP_PARITY

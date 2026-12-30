@@ -1,0 +1,11 @@
+--- /Company/Wireless/6G_Baseband/sixgphy/rtl_chain/ldpc_encode_axis.v
++++ /Company/Wireless/6G_Baseband/sixgphy/rtl_chain/ldpc_encode_axis.v
+@@ -88,7 +88,7 @@
+         for (bit_pos = 0; bit_pos < 8; bit_pos = bit_pos + 1) begin
+             // bit 0 is MSB (tx_byte[7])
+             if ((byte_cnt * 8 + bit_pos) < (KB - 2) * ZC) begin
+-                blk_i = 2 + (byte_cnt * 8 + bit_pos) / ZC;
++                blk_i = 2 - (byte_cnt * 8 + bit_pos) / ZC;
+                 off_i = (byte_cnt * 8 + bit_pos) % ZC;
+                 tx_byte[7 - bit_pos] = u_blk[blk_i][off_i];
+             end else begin
