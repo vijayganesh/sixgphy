@@ -46,3 +46,20 @@ pip install sixgphy
 ```bash
 PYTHONPATH=. pytest tests -v
 ```
+
+## RTL Verification & Cross-Checks
+
+```bash
+# 1. Generate 140-case hex vector sweep + coverage report
+python sweep_vectors.py --out sweep_out
+
+# 2. Run 10-bug RTL injection suite (Icarus Verilog)
+python cocotb_examples/run_bug_suite.py
+
+# 3. Run cocotb 2.x AXI-Stream test (auto-detects POLY_SEL from manifest.json)
+VEC_DIR=sweep_out/case_000_BG1_Zc15_C1_F18 make -C cocotb_examples clean all
+
+# 4. Run Sionna independent cross-checks (requires sionna-no-rt)
+python sionna_check.py --sweep-dir sweep_out
+python sionna_chain_check.py
+```

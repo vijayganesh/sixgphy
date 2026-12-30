@@ -65,9 +65,14 @@ module tb_crc_sv;
             if (STALL_EN) begin
                 m_axis_tready = ($urandom(seed) % 3) != 0;
                 if (in_idx < TOT_IN_W) begin
-                    s_axis_tvalid = ($urandom(seed) % 3) != 0;
-                    s_axis_tdata  = in_mem[in_idx];
-                    s_axis_tlast  = (in_pkt_pos == PKT_IN_W - 1);
+                    // Hold tvalid, tdata, tlast once asserted until tready
+                    if (!s_axis_tvalid) begin
+                        if (($urandom(seed) % 3) != 0) begin
+                            s_axis_tvalid = 1;
+                            s_axis_tdata  = in_mem[in_idx];
+                            s_axis_tlast  = (in_pkt_pos == PKT_IN_W - 1);
+                        end
+                    end
                 end else begin
                     s_axis_tvalid = 0;
                     s_axis_tlast  = 0;
@@ -85,8 +90,11 @@ module tb_crc_sv;
             end
 
             @(posedge clk);
-            if (s_axis_tvalid && s_axis_tready)
+            if (s_axis_tvalid && s_axis_tready) begin
                 in_idx = in_idx + 1;
+                if (STALL_EN)
+                    s_axis_tvalid = 0;
+            end
 
             if (m_axis_tvalid && m_axis_tready) begin
                 out_pkt_pos = out_idx % PKT_OUT_W;
