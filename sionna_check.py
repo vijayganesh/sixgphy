@@ -59,9 +59,9 @@ def main() -> None:
                 _, cb_ok = CRC.for_code_block().check(cb_hex[:Kp])
                 if not cb_ok:
                     total_mismatches += 1
-            E = d_hex.size
+            E = 2 * Kp  # R = 0.5 (satisfies Sionna's R > 1/3 BG1 and R > 1/5 BG2)
             enc = LDPC5GEncoder(k=Kp, n=E, bg=f"bg{bg}")
-            e_sionna = enc(cb_hex[:Kp].astype(np.float32)[None, :]).numpy().reshape(-1).astype(np.uint8)
+            e_sionna = enc(cb_hex[:Kp].astype(np.float32)[None, :]).cpu().numpy().reshape(-1).astype(np.uint8)
             e_six = RateMatching(bg, Zc, Kp, K).match(d_hex, E, rv=0)
             mm = int(np.sum(e_six != e_sionna))
             total_bits += E
