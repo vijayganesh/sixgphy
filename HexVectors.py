@@ -1,6 +1,6 @@
 """HexVectors -- $readmemh hex vector writer, reader, and mismatch locator for RTL verification.
 
-Supports configurable bus word width (default 8, any positive multiple of 4 or >= 1)
+Supports arbitrary positive bus word_width (using Python arbitrary-precision integers)
 and bit order ("msb": first bit in MSB of first word; "lsb": first bit in LSB of first word).
 Zero-pads the last word, optionally writes <stage>_null.hex filler masks, and provides
 load() and first_mismatch() for bit-level RTL/golden comparison.
@@ -20,31 +20,48 @@ class HexVectors:
         self.bit_order = bit_order
         self.hex_digits = (self.word_width + 3) // 4
 
-    def pack(self, bits: np.ndarray) -> np.ndarray:
-        """Pack 1-D uint8 0/1 bit array into integer bus words (zero-padded at tail)."""
+    def pack(self, bits: np.ndarray) -> list[int]:
+        """Pack 1-D uint8 0/1 bit array into arbitrary-precision Python ints (zero-padded at tail)."""
         arr = np.asarray(bits, dtype=np.uint8).reshape(-1)
         if arr.size == 0:
-            return np.empty(0, dtype=np.uint64)
+            return []
         pad = (-arr.size) % self.word_width
         if pad:
             arr = np.concatenate([arr, np.zeros(pad, dtype=np.uint8)])
-        words = arr.reshape(-1, self.word_width)
+        rows = arr.reshape(-1, self.word_width)
+        w = self.word_width
+        out: list[int] = []
         if self.bit_order == "msb":
-            weights = (1 << np.arange(self.word_width - 1, -1, -1, dtype=np.uint64))
+            for row in rows:
+                val = 0
+                for b in row:
+                    val = (val << 1) | int(b)
+                out.append(val)
         else:
-            weights = (1 << np.arange(self.word_width, dtype=np.uint64))
-        return (words.astype(np.uint64) @ weights).astype(np.uint64)
+            for row in rows:
+                val = 0
+                for i in range(w - 1, -1, -1):
+                    val = (val << 1) | int(row[i])
+                out.append(val)
+        return out
 
-    def unpack(self, words: np.ndarray, n_bits: int | None = None) -> np.ndarray:
+    def unpack(self, words: list[int] | np.ndarray, n_bits: int | None = None) -> np.ndarray:
         """Unpack integer bus words into 1-D uint8 0/1 bit array (trimmed to n_bits)."""
-        w = np.asarray(words, dtype=np.uint64).reshape(-1)
-        if w.size == 0:
+        w_list = [int(x) for x in words]
+        if not w_list:
             return np.empty(0, dtype=np.uint8)
+        w = self.word_width
+        bits = np.empty(len(w_list) * w, dtype=np.uint8)
         if self.bit_order == "msb":
-            shifts = np.arange(self.word_width - 1, -1, -1, dtype=np.uint64)
+            for idx, val in enumerate(w_list):
+                base = idx * w
+                for i in range(w):
+                    bits[base + i] = (val >> (w - 1 - i)) & 1
         else:
-            shifts = np.arange(self.word_width, dtype=np.uint64)
-        bits = ((w[:, None] >> shifts[None, :]) & 1).astype(np.uint8).reshape(-1)
+            for idx, val in enumerate(w_list):
+                base = idx * w
+                for i in range(w):
+                    bits[base + i] = (val >> i) & 1
         return bits[:n_bits] if n_bits is not None else bits
 
     def save(self, path: str, bits: np.ndarray, filler_mask: np.ndarray | None = None) -> dict:
@@ -60,7 +77,7 @@ class HexVectors:
         fmt = f"{{:0{self.hex_digits}x}}\n"
         with open(path, "w") as f:
             for val in words:
-                f.write(fmt.format(int(val)))
+                f.write(fmt.format(val))
 
         null_path = None
         if filler_mask is not None:
@@ -69,13 +86,13 @@ class HexVectors:
             null_words = self.pack(fm)
             with open(null_path, "w") as f:
                 for val in null_words:
-                    f.write(fmt.format(int(val)))
+                    f.write(fmt.format(val))
 
         return {
             "path": path,
             "null_path": null_path,
             "n_bits": int(arr.size),
-            "n_words": int(words.size),
+            "n_words": len(words),
             "word_width": self.word_width,
             "bit_order": self.bit_order,
         }
@@ -95,13 +112,13 @@ class HexVectors:
 
     def load(self, path: str, n_bits: int | None = None) -> np.ndarray:
         """Read $readmemh hex file and unpack into 1-D uint8 0/1 bit array."""
-        words = []
+        words: list[int] = []
         with open(path, "r") as f:
             for line in f:
                 s = line.split("//")[0].strip()
                 if s:
                     words.append(int(s, 16))
-        return self.unpack(np.array(words, dtype=np.uint64), n_bits=n_bits)
+        return self.unpack(words, n_bits=n_bits)
 
     def first_mismatch(self, path_a: str, path_b: str, n_bits: int | None = None) -> dict | None:
         """Compare two hex files bit-by-bit. Returns None if equal, else {word_idx, bit_in_word, bit_idx, a, b}."""

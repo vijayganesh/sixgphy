@@ -1,4 +1,4 @@
-"""run_bug_suite.py -- Run clean RTL + 9 `ifdef BUG_* injections on Icarus Verilog."""
+"""run_bug_suite.py -- Run clean RTL + 10 `ifdef BUG_* injections on Icarus Verilog (3 back-to-back packets)."""
 from __future__ import annotations
 import os
 import subprocess
@@ -20,6 +20,7 @@ TB_SV = os.path.join(RTL_DIR, "tb_crc_sv.sv")
 BUGS = [
     None,
     "BUG_WRONG_POLY",
+    "BUG_CRC24B_POLY",
     "BUG_LSB_FIRST",
     "BUG_NO_RESET",
     "BUG_DROP_LAST",
@@ -36,26 +37,42 @@ CASES = [
     (3824, 0),   # CRC16 max
     (4000, 1),   # CRC24A
     (8424, 1),   # CRC24A
+    (1024, 2),   # CRC24B
+    (4240, 2),   # CRC24B
 ]
 
 
-def _run_case(bug: str | None, a_bits: int, poly_sel: int, stall: int, work_dir: str) -> bool:
-    rng = np.random.default_rng(a_bits)
-    tb = rng.integers(0, 2, a_bits, dtype=np.uint8)
-    crc = CRC("16" if poly_sel == 0 else "24A")
-    b = crc.attach(tb)
+def _run_case(bug: str | None, a_bits: int, poly_sel: int, stall: int, work_dir: str, n_pkts: int = 3) -> bool:
+    poly_name = {0: "16", 1: "24A", 2: "24B"}[poly_sel]
+    crc = CRC(poly_name)
     hv = HexVectors(8, "msb")
-    in_hex = os.path.join(work_dir, f"in_{a_bits}.hex")
-    exp_hex = os.path.join(work_dir, f"exp_{a_bits}.hex")
-    in_info = hv.save(in_hex, b[:a_bits])
-    exp_info = hv.save(exp_hex, b)
+    rng = np.random.default_rng(a_bits + poly_sel)
+
+    in_all, exp_all = [], []
+    for _ in range(n_pkts):
+        tb = rng.integers(0, 2, a_bits, dtype=np.uint8)
+        b = crc.attach(tb)
+        in_all.extend(hv.pack(tb))
+        exp_all.extend(hv.pack(b))
+
+    pkt_in_w = len(in_all) // n_pkts
+    pkt_out_w = len(exp_all) // n_pkts
+    in_hex = os.path.join(work_dir, f"in_{a_bits}_{poly_sel}.hex")
+    exp_hex = os.path.join(work_dir, f"exp_{a_bits}_{poly_sel}.hex")
+    with open(in_hex, "w") as f:
+        for w in in_all:
+            f.write(f"{w:02x}\n")
+    with open(exp_hex, "w") as f:
+        for w in exp_all:
+            f.write(f"{w:02x}\n")
 
     vvp_path = os.path.join(work_dir, "sim.vvp")
     cmd_c = [
         "iverilog", "-g2012", "-o", vvp_path,
         f"-Ptb_crc_sv.POLY_SEL={poly_sel}",
-        f"-Ptb_crc_sv.IN_WORDS={in_info['n_words']}",
-        f"-Ptb_crc_sv.OUT_WORDS={exp_info['n_words']}",
+        f"-Ptb_crc_sv.PKT_IN_W={pkt_in_w}",
+        f"-Ptb_crc_sv.PKT_OUT_W={pkt_out_w}",
+        f"-Ptb_crc_sv.N_PKTS={n_pkts}",
         f"-Ptb_crc_sv.STALL_EN={stall}",
     ]
     if bug:

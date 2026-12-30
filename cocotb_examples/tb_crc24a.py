@@ -1,4 +1,4 @@
-"""cocotb testbench: verifies crc24a_axis RTL against sixgphy hex vectors with random valid/ready stalls."""
+"""cocotb 2.x testbench: verifies crc24a_axis RTL against sixgphy hex vectors with AXI-Stream stalls."""
 import os
 import numpy as np
 import cocotb
@@ -9,7 +9,7 @@ from sixgphy import HexVectors
 
 @cocotb.test()
 async def test_crc_hex_vectors_with_stalls(dut):
-    """Read B00_TB_tx.hex and B01_CRC_tx.hex, drive with random valid/ready stalls, check bit-for-bit."""
+    """Hold tvalid+tdata until tready, check tlast on every word, report file/line/bit on mismatch."""
     cocotb.start_soon(Clock(dut.clk, 10, unit="ns").start())
     dut.rst_n.value = 0
     dut.s_axis_tvalid.value = 0
@@ -21,21 +21,29 @@ async def test_crc_hex_vectors_with_stalls(dut):
     await RisingEdge(dut.clk)
 
     vec_dir = os.environ.get("VEC_DIR", ".")
+    in_file = os.path.join(vec_dir, "B00_TB_tx.hex")
+    exp_file = os.path.join(vec_dir, "B01_CRC_tx.hex")
+
     hv = HexVectors(word_width=8, bit_order="msb")
-    in_bits = hv.load(os.path.join(vec_dir, "B00_TB_tx.hex"))
-    exp_bits = hv.load(os.path.join(vec_dir, "B01_CRC_tx.hex"))
-    in_bytes = hv.pack(in_bits)
-    exp_bytes = hv.pack(exp_bits)
+    in_bytes = hv.pack(hv.load(in_file))
+    exp_bytes = hv.pack(hv.load(exp_file))
 
     rng = np.random.default_rng(7)
-    in_idx, rx_bytes = 0, []
-    while len(rx_bytes) < len(exp_bytes):
+    in_idx, out_idx = 0, 0
+    holding = False
+
+    while out_idx < len(exp_bytes):
         dut.m_axis_tready.value = int(rng.integers(0, 3) != 0)
         if in_idx < len(in_bytes):
-            v = int(rng.integers(0, 3) != 0)
-            dut.s_axis_tvalid.value = v
-            dut.s_axis_tdata.value = int(in_bytes[in_idx])
-            dut.s_axis_tlast.value = 1 if in_idx == len(in_bytes) - 1 else 0
+            if not holding:
+                if int(rng.integers(0, 3) != 0):
+                    dut.s_axis_tvalid.value = 1
+                    dut.s_axis_tdata.value = int(in_bytes[in_idx])
+                    dut.s_axis_tlast.value = 1 if in_idx == len(in_bytes) - 1 else 0
+                    holding = True
+                else:
+                    dut.s_axis_tvalid.value = 0
+                    dut.s_axis_tlast.value = 0
         else:
             dut.s_axis_tvalid.value = 0
             dut.s_axis_tlast.value = 0
@@ -43,9 +51,21 @@ async def test_crc_hex_vectors_with_stalls(dut):
         await RisingEdge(dut.clk)
         if dut.s_axis_tvalid.value == 1 and dut.s_axis_tready.value == 1:
             in_idx += 1
-        if dut.m_axis_tvalid.value == 1 and dut.m_axis_tready.value == 1:
-            rx_bytes.append(int(dut.m_axis_tdata.value))
+            holding = False
 
-    assert np.array_equal(np.array(rx_bytes, dtype=np.uint64), exp_bytes), (
-        f"Mismatch: got {rx_bytes[:8]} vs exp {exp_bytes[:8].tolist()}"
-    )
+        if dut.m_axis_tvalid.value == 1 and dut.m_axis_tready.value == 1:
+            got = int(dut.m_axis_tdata.value)
+            exp = int(exp_bytes[out_idx])
+            if got != exp:
+                diff = got ^ exp
+                bit_pos = next(7 - b for b in range(7, -1, -1) if (diff >> b) & 1)
+                raise AssertionError(
+                    f"FAIL file={exp_file} line={out_idx + 1} bit={bit_pos} got=0x{got:02x} exp=0x{exp:02x}"
+                )
+            exp_last = 1 if out_idx == len(exp_bytes) - 1 else 0
+            got_last = int(dut.m_axis_tlast.value)
+            if got_last != exp_last:
+                raise AssertionError(
+                    f"FAIL file={exp_file} line={out_idx + 1} bit=0 tlast got={got_last} exp={exp_last}"
+                )
+            out_idx += 1

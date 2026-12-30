@@ -21,6 +21,8 @@ module crc24a_axis #(
                              (POLY_SEL == 1) ? 24'h864CFB : 24'h800063;
 `ifdef BUG_WRONG_POLY
     localparam [23:0] EFF_POLY = POLY ^ 24'h000001;
+`elsif BUG_CRC24B_POLY
+    localparam [23:0] EFF_POLY = (POLY_SEL == 2) ? (POLY ^ 24'h000001) : POLY;
 `else
     localparam [23:0] EFF_POLY = POLY;
 `endif

@@ -25,3 +25,8 @@ dist/
 .idea/
 *.swp
 .DS_Store
+
+# RTL simulation & sweep outputs
+sim_build/
+results.xml
+sweep_out/

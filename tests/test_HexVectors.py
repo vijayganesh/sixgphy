@@ -7,18 +7,41 @@ from HexVectors import HexVectors
 from PipelineRunner import PipelineRunner
 
 
+@pytest.mark.parametrize("width", [1, 7, 8, 32, 64, 65, 128, 208, 384])
+@pytest.mark.parametrize("order", ["msb", "lsb"])
+def test_pack_unpack_and_file_content_all_widths(width, order, tmp_path):
+    rng = np.random.default_rng(width * 10 + (0 if order == "msb" else 1))
+    n_bits = width * 2 + 3
+    bits = rng.integers(0, 2, n_bits, dtype=np.uint8)
+    hv = HexVectors(word_width=width, bit_order=order)
+    words = hv.pack(bits)
+    expected_words = (n_bits + width - 1) // width
+    assert len(words) == expected_words
+    assert np.array_equal(hv.unpack(words, n_bits=n_bits), bits)
+
+    p = str(tmp_path / f"w{width}_{order}.hex")
+    info = hv.save(p, bits)
+    assert info["n_bits"] == n_bits and info["n_words"] == expected_words
+    with open(p) as f:
+        lines = [ln.strip() for ln in f if ln.strip()]
+    assert len(lines) == expected_words
+    assert all(len(ln) == (width + 3) // 4 for ln in lines)
+    assert int(lines[0], 16) == words[0]
+    assert np.array_equal(hv.load(p, n_bits=n_bits), bits)
+
+
 def test_pack_unpack_msb_and_lsb():
     bits = np.array([1, 0, 1, 1, 0, 0, 1, 0, 1, 1], dtype=np.uint8)  # 10 bits -> 2 bytes
     hv_msb = HexVectors(word_width=8, bit_order="msb")
     w_msb = hv_msb.pack(bits)
     # Word 0: 10110010 = 0xB2; Word 1: 11000000 = 0xC0
-    assert w_msb.tolist() == [0xB2, 0xC0]
+    assert w_msb == [0xB2, 0xC0]
     assert np.array_equal(hv_msb.unpack(w_msb, n_bits=10), bits)
 
     hv_lsb = HexVectors(word_width=8, bit_order="lsb")
     w_lsb = hv_lsb.pack(bits)
     # Word 0: b0=1..b7=0 -> 0b01001101 = 0x4D; Word 1: b8=1,b9=1 -> 0x03
-    assert w_lsb.tolist() == [0x4D, 0x03]
+    assert w_lsb == [0x4D, 0x03]
     assert np.array_equal(hv_lsb.unpack(w_lsb, n_bits=10), bits)
 
 

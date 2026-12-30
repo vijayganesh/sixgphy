@@ -1,11 +1,16 @@
 // tb_crc_sv.sv -- Plain SystemVerilog testbench using $readmemh for Icarus Verilog
+// Sends N_PKTS back-to-back without reset and checks tlast on every word.
 `timescale 1ns/1ps
 
 module tb_crc_sv;
     parameter integer POLY_SEL   = 1;
-    parameter integer IN_WORDS   = 64;
-    parameter integer OUT_WORDS  = 67;
+    parameter integer PKT_IN_W   = 64;
+    parameter integer PKT_OUT_W  = 67;
+    parameter integer N_PKTS     = 3;
     parameter integer STALL_EN   = 0;
+
+    localparam integer TOT_IN_W  = PKT_IN_W  * N_PKTS;
+    localparam integer TOT_OUT_W = PKT_OUT_W * N_PKTS;
 
     reg        clk = 0;
     reg        rst_n = 0;
@@ -18,8 +23,8 @@ module tb_crc_sv;
     reg        m_axis_tready = 1;
     wire       m_axis_tlast;
 
-    reg [7:0] in_mem  [0:IN_WORDS-1];
-    reg [7:0] exp_mem [0:OUT_WORDS-1];
+    reg [7:0] in_mem  [0:TOT_IN_W-1];
+    reg [7:0] exp_mem [0:TOT_OUT_W-1];
     reg [1023:0] in_file;
     reg [1023:0] exp_file;
 
@@ -34,7 +39,9 @@ module tb_crc_sv;
     );
 
     integer in_idx, out_idx, cycles, seed, b;
+    integer in_pkt_pos, out_pkt_pos;
     reg [7:0] diff;
+    reg       exp_last;
 
     initial begin
         if (!$value$plusargs("IN_FILE=%s", in_file))   in_file  = "B00_TB_tx.hex";
@@ -52,24 +59,25 @@ module tb_crc_sv;
         out_idx = 0;
         cycles = 0;
 
-        while (out_idx < OUT_WORDS && cycles < (OUT_WORDS * 20 + 200)) begin
+        while (out_idx < TOT_OUT_W && cycles < (TOT_OUT_W * 20 + 200)) begin
             @(negedge clk);
+            in_pkt_pos = in_idx % PKT_IN_W;
             if (STALL_EN) begin
                 m_axis_tready = ($urandom(seed) % 3) != 0;
-                if (in_idx < IN_WORDS) begin
+                if (in_idx < TOT_IN_W) begin
                     s_axis_tvalid = ($urandom(seed) % 3) != 0;
                     s_axis_tdata  = in_mem[in_idx];
-                    s_axis_tlast  = (in_idx == IN_WORDS - 1);
+                    s_axis_tlast  = (in_pkt_pos == PKT_IN_W - 1);
                 end else begin
                     s_axis_tvalid = 0;
                     s_axis_tlast  = 0;
                 end
             end else begin
                 m_axis_tready = 1;
-                if (in_idx < IN_WORDS) begin
+                if (in_idx < TOT_IN_W) begin
                     s_axis_tvalid = 1;
                     s_axis_tdata  = in_mem[in_idx];
-                    s_axis_tlast  = (in_idx == IN_WORDS - 1);
+                    s_axis_tlast  = (in_pkt_pos == PKT_IN_W - 1);
                 end else begin
                     s_axis_tvalid = 0;
                     s_axis_tlast  = 0;
@@ -81,6 +89,8 @@ module tb_crc_sv;
                 in_idx = in_idx + 1;
 
             if (m_axis_tvalid && m_axis_tready) begin
+                out_pkt_pos = out_idx % PKT_OUT_W;
+                exp_last = (out_pkt_pos == PKT_OUT_W - 1);
                 if (m_axis_tdata !== exp_mem[out_idx]) begin
                     diff = m_axis_tdata ^ exp_mem[out_idx];
                     for (b = 7; b >= 0; b = b - 1) begin
@@ -91,8 +101,9 @@ module tb_crc_sv;
                         end
                     end
                 end
-                if ((out_idx == OUT_WORDS - 1) && (m_axis_tlast !== 1'b1)) begin
-                    $display("FAIL file=%0s line=%0d bit=0 missing tlast", exp_file, out_idx + 1);
+                if (m_axis_tlast !== exp_last) begin
+                    $display("FAIL file=%0s line=%0d bit=0 tlast got=%0b exp=%0b",
+                             exp_file, out_idx + 1, m_axis_tlast, exp_last);
                     $finish_and_return(1);
                 end
                 out_idx = out_idx + 1;
@@ -100,12 +111,12 @@ module tb_crc_sv;
             cycles = cycles + 1;
         end
 
-        if (out_idx != OUT_WORDS) begin
+        if (out_idx != TOT_OUT_W) begin
             $display("FAIL file=%0s line=%0d bit=0 timeout (got %0d/%0d words)",
-                     exp_file, out_idx + 1, out_idx, OUT_WORDS);
+                     exp_file, out_idx + 1, out_idx, TOT_OUT_W);
             $finish_and_return(1);
         end
-        $display("PASS %0d words verified", OUT_WORDS);
+        $display("PASS %0d words (%0d packets) verified", TOT_OUT_W, N_PKTS);
         $finish_and_return(0);
     end
 endmodule

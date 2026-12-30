@@ -1,8 +1,10 @@
 """sweep_vectors.py -- Generate RTL hex vector sweep across BG1/BG2, all reachable Zc, fillers, and CB counts."""
 from __future__ import annotations
 import argparse
+import json
 import os
 import sys
+from dataclasses import asdict
 import numpy as np
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -16,37 +18,29 @@ from HexVectors import HexVectors
 
 
 def build_sweep_cases() -> list[dict]:
-    """Select byte-aligned A values covering BG1/BG2, all reachable Zc, F==0/F>0, and C=1,2,3+."""
-    cases = []
-    seen = set()
+    """Search byte-aligned A for BG1 and BG2, keeping smallest A with/without fillers per Zc, plus C=2,3+."""
+    best: dict[tuple[int, int, bool], dict] = {}
 
-    # 1. Cover every reachable Zc in both BG1 and BG2 with byte-aligned A
-    for bg in (1, 2):
-        kb_max = 22 if bg == 1 else 10
-        for zc, _ in Segmentation.LIFTING:
-            # Try C=1 without filler (F=0) if (kb_max*zc - crc_len) % 8 == 0
-            for target_f in (0, 8):
-                kp = kb_max * zc - target_f
-                if kp < 24:
-                    continue
-                crc_len = 24 if (kp - 24) > 3824 else 16
-                a = kp - crc_len
-                if a >= 16 and a % 8 == 0:
-                    R = 0.75 if bg == 1 else 0.30
-                    if Segmentation.select_base_graph(a, R) == bg:
-                        info = Segmentation(bg).params(a + CRC.for_tb(a).L)
-                        if info.Zc == zc:
-                            key = (bg, zc, info.C, info.F > 0)
-                            if key not in seen:
-                                seen.add(key)
-                                cases.append({"A": a, "R": R, "bg": bg, "C": info.C, "Zc": info.Zc, "F": info.F})
+    # Search all byte-aligned single-CB A for BG1 (16..8424) and BG2 (16..3824)
+    for bg, a_max, R in ((1, 8424, 0.75), (2, 3824, 0.20)):
+        seg = Segmentation(bg)
+        for a in range(16, a_max + 1, 8):
+            if Segmentation.select_base_graph(a, R) != bg:
+                continue
+            b_len = a + CRC.for_tb(a).L
+            info = seg.params(b_len)
+            key = (bg, info.Zc, info.F > 0)
+            if key not in best:
+                best[key] = {"A": a, "R": R, "bg": bg, "C": info.C, "Zc": info.Zc, "F": info.F}
 
-    # 2. Ensure C=2 and C>=3 cases for both BG1 and BG2
+    cases = list(best.values())
+
+    # Multi-CB cases (C=2 and C>=3) for both BG1 and BG2 (R <= 0.25 for BG2!)
     extra = [
         (8456, 0.75),    # BG1, C=2
         (17016, 0.75),   # BG1, C=3
-        (3840, 0.50),    # BG2, C=2
-        (7680, 0.50),    # BG2, C=3
+        (3840, 0.20),    # BG2, C=2 (R <= 0.25)
+        (7680, 0.20),    # BG2, C=3 (R <= 0.25)
     ]
     for a, R in extra:
         bg = Segmentation.select_base_graph(a, R)
@@ -62,9 +56,13 @@ def run_sweep(out_dir: str, seed: int = 100) -> dict:
     rng = np.random.default_rng(seed)
     cases = build_sweep_cases()
 
-    bgs_hit, zcs_hit, cb_counts, filler_states = set(), set(), set(), set()
+    stats = {
+        1: {"zcs": set(), "cbs": set(), "fillers": set(), "count": 0},
+        2: {"zcs": set(), "cbs": set(), "fillers": set(), "count": 0},
+    }
+
     for idx, c in enumerate(cases):
-        A, R = c["A"], c["R"]
+        A = c["A"]
         tb = rng.integers(0, 2, A, dtype=np.uint8)
         crc = CRC.for_tb(A)
         b = crc.attach(tb)
@@ -73,26 +71,46 @@ def run_sweep(out_dir: str, seed: int = 100) -> dict:
         ldpc = LDPC.from_seg(info)
         d_cbs = ldpc.encode(cbs)
 
-        case_dir = os.path.join(out_dir, f"case_{idx:03d}_BG{info.bg}_Zc{info.Zc}_C{info.C}")
-        hv.save(os.path.join(case_dir, "B00_TB_tx.hex"), tb)
-        hv.save(os.path.join(case_dir, "B01_CRC_tx.hex"), b)
+        seg_null = np.zeros(info.K, dtype=np.uint8)
+        ldpc_null = np.zeros(ldpc.N, dtype=np.uint8)
+        if info.F > 0:
+            seg_null[info.Kp:info.K] = 1
+            ldpc_null[info.Kp - 2 * info.Zc:info.K - 2 * info.Zc] = 1
+
+        case_dir = os.path.join(out_dir, f"case_{idx:03d}_BG{info.bg}_Zc{info.Zc}_C{info.C}_F{info.F}")
+        os.makedirs(case_dir, exist_ok=True)
+
+        manifest = [
+            {"stage": "B00_TB", "direction": "tx", **hv.save(os.path.join(case_dir, "B00_TB_tx.hex"), tb)},
+            {"stage": "B01_CRC", "direction": "tx", "poly": crc.poly, **hv.save(os.path.join(case_dir, "B01_CRC_tx.hex"), b)},
+        ]
         for r, (cb, d) in enumerate(zip(cbs, d_cbs)):
-            hv.save(os.path.join(case_dir, f"B02_Seg_tx_cb{r}.hex"), cb)
-            hv.save(os.path.join(case_dir, f"B03_LDPC_tx_cb{r}.hex"), d)
+            manifest.append({
+                "stage": "B02_Segmentation", "direction": "tx", "cb_index": r,
+                **hv.save(os.path.join(case_dir, f"B02_Segmentation_tx_cb{r}.hex"), cb, filler_mask=seg_null),
+            })
+            manifest.append({
+                "stage": "B03_LDPC", "direction": "tx", "cb_index": r,
+                **hv.save(os.path.join(case_dir, f"B03_LDPC_tx_cb{r}.hex"), d, filler_mask=ldpc_null),
+            })
 
-        bgs_hit.add(info.bg)
-        zcs_hit.add((info.bg, info.Zc))
-        cb_counts.add("3+" if info.C >= 3 else str(info.C))
-        filler_states.add("with_filler" if info.F > 0 else "no_filler")
+        with open(os.path.join(case_dir, "manifest.json"), "w") as mf:
+            json.dump({"params": {"A": A, "R": c["R"], "seed": seed}, "seg_info": asdict(info), "stages": manifest}, mf, indent=2)
 
-    report_lines = [
-        f"Total sweep cases: {len(cases)}",
-        f"Base graphs covered: {sorted(bgs_hit)}",
-        f"BG1 Zc covered ({sum(1 for b, _ in zcs_hit if b == 1)}/51): {sorted(z for b, z in zcs_hit if b == 1)}",
-        f"BG2 Zc covered ({sum(1 for b, _ in zcs_hit if b == 2)}/51): {sorted(z for b, z in zcs_hit if b == 2)}",
-        f"Code block counts covered: {sorted(cb_counts)}",
-        f"Filler states covered: {sorted(filler_states)}",
-    ]
+        st = stats[info.bg]
+        st["count"] += 1
+        st["zcs"].add(info.Zc)
+        st["cbs"].add("3+" if info.C >= 3 else str(info.C))
+        st["fillers"].add("with_filler" if info.F > 0 else "no_filler")
+
+    report_lines = [f"Total sweep cases: {len(cases)}"]
+    for bg in (1, 2):
+        st = stats[bg]
+        report_lines.append(
+            f"BG{bg}: cases={st['count']}, Zc={len(st['zcs'])}/51 {sorted(st['zcs'])}, "
+            f"CBs={sorted(st['cbs'])}, fillers={sorted(st['fillers'])}"
+        )
+
     report_path = os.path.join(out_dir, "coverage_report.txt")
     with open(report_path, "w") as f:
         f.write("\n".join(report_lines) + "\n")

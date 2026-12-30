@@ -1,64 +1,74 @@
-"""sionna_check.py -- Independent bit-exact check of CRC, LDPC, and RateMatching (rv=0) vs Sionna.
+"""sionna_check.py -- Independent bit-exact check of TB CRC, CB CRC, LDPC, and RateMatching vs Sionna.
 
-Reads bits back from exported hex files via HexVectors.load() and compares against
+Reads every sweep case's hex files back via HexVectors.load() and compares against
 Sionna's LDPC5GEncoder (requires `pip install sionna-no-rt`).
 """
 from __future__ import annotations
+import argparse
+import glob
+import json
 import os
 import sys
-import tempfile
 import numpy as np
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.abspath(__file__))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
 from CRC import CRC
-from Segmentation import Segmentation
-from LDPC import LDPC
-from RateMatching import RateMatching
 from HexVectors import HexVectors
+from RateMatching import RateMatching
 
 
 def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--sweep-dir", default="/tmp/sixgphy_sweep")
+    args = ap.parse_args()
+
     try:
         from sionna.phy.fec.ldpc import LDPC5GEncoder
     except ImportError as exc:
         print(f"Sionna not installed ({exc}). Install with: pip install sionna-no-rt")
         sys.exit(1)
 
-    cases = [
-        (256, 512),     # BG2, C=1
-        (1024, 2400),   # BG2, C=1
-        (4000, 8000),   # BG1, C=1
-        (8424, 16848),  # BG1, C=1, F=0
-    ]
     hv = HexVectors(8, "msb")
+    case_dirs = sorted(glob.glob(os.path.join(args.sweep_dir, "case_*")))
+    if not case_dirs:
+        print(f"No sweep cases found in {args.sweep_dir}")
+        sys.exit(1)
+
     total_bits, total_mismatches = 0, 0
+    for cdir in case_dirs:
+        with open(os.path.join(cdir, "manifest.json")) as f:
+            mf = json.load(f)
+        A = mf["params"]["A"]
+        info = mf["seg_info"]
+        bg, C, Kp, K, Zc = info["bg"], info["C"], info["Kp"], info["K"], info["Zc"]
 
-    with tempfile.TemporaryDirectory() as tmp:
-        for A, E in cases:
-            tb = np.random.default_rng(A).integers(0, 2, A, dtype=np.uint8)
-            b = CRC.for_tb(A).attach(tb)
-            cbs, info = Segmentation.from_tb(A, A / E).segment(b)
-            d = LDPC.from_seg(info).encode(cbs[0])
-            e = RateMatching.from_seg(info).match(d, E, rv=0)
+        tb = hv.load(os.path.join(cdir, "B00_TB_tx.hex"), n_bits=A)
+        b_hex = hv.load(os.path.join(cdir, "B01_CRC_tx.hex"), n_bits=info["B"])
+        b_ref = CRC.for_tb(A).attach(tb)
+        mm_tb = int(np.sum(b_hex != b_ref))
+        total_bits += b_hex.size
+        total_mismatches += mm_tb
 
-            hex_path = os.path.join(tmp, f"rm_{A}_{E}.hex")
-            hv.save(hex_path, e)
-            e_from_hex = hv.load(hex_path, n_bits=E)
-
-            enc = LDPC5GEncoder(k=info.Kp, n=E, bg=f"bg{info.bg}")
-            cb_in = cbs[0][:info.Kp].astype(np.float32)[None, :]
-            e_sionna = enc(cb_in).numpy().reshape(-1).astype(np.uint8)
-
-            mm = int(np.sum(e_from_hex != e_sionna))
+        for r in range(C):
+            cb_hex = hv.load(os.path.join(cdir, f"B02_Segmentation_tx_cb{r}.hex"), n_bits=K)
+            d_hex = hv.load(os.path.join(cdir, f"B03_LDPC_tx_cb{r}.hex"), n_bits=(66 if bg == 1 else 50) * Zc)
+            if C > 1:
+                _, cb_ok = CRC.for_code_block().check(cb_hex[:Kp])
+                if not cb_ok:
+                    total_mismatches += 1
+            E = d_hex.size
+            enc = LDPC5GEncoder(k=Kp, n=E, bg=f"bg{bg}")
+            e_sionna = enc(cb_hex[:Kp].astype(np.float32)[None, :]).numpy().reshape(-1).astype(np.uint8)
+            e_six = RateMatching(bg, Zc, Kp, K).match(d_hex, E, rv=0)
+            mm = int(np.sum(e_six != e_sionna))
             total_bits += E
             total_mismatches += mm
-            print(f"A={A:5d} E={E:5d} BG{info.bg}: mismatches={mm}/{E}")
 
     pct = 100.0 * (total_bits - total_mismatches) / max(total_bits, 1)
-    print(f"Total: {total_mismatches} mismatches across {total_bits} bits ({pct:.4f}% match)")
+    print(f"Cases={len(case_dirs)} | Mismatches={total_mismatches}/{total_bits} bits ({pct:.4f}% match)")
 
 
 if __name__ == "__main__":
