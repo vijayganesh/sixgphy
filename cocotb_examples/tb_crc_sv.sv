@@ -93,7 +93,7 @@ module tb_crc_sv;
             if (s_axis_tvalid && s_axis_tready) begin
                 in_idx = in_idx + 1;
                 if (STALL_EN)
-                    s_axis_tvalid = 0;
+                    s_axis_tvalid <= 0;  // nonblocking: the DUT samples tvalid on this same edge
             end
 
             if (m_axis_tvalid && m_axis_tready) begin

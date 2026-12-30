@@ -106,6 +106,8 @@ def main() -> None:
                 c2 = "missed" if sw0_pass else "detected"
                 c3 = "missed" if sw1_pass else "detected"
             print(f"{name:<20} | {c1:<16} | {c2:<15} | {c3:<13}")
+            if bug is None and not (s_pass and sw0_pass and sw1_pass):
+                sys.exit("The clean RTL fails, so the bug results would mean nothing. Fix the testbench first.")
 
 
 if __name__ == "__main__":
